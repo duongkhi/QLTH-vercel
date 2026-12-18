@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Hồ Sơ & AI Agent - Viện Vật Lý</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        dark: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        .chat-bubble {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-dark-900 text-dark-900 dark:text-dark-50 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white dark:bg-dark-800 border-b border-gray-200 dark:border-dark-700 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-600 to-primary-800 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold text-dark-900 dark:text-white">Hệ Thống Hồ Sơ</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="userInfo" class="hidden items-center gap-2 text-sm">
+                        <span id="userName" class="font-medium text-dark-700 dark:text-dark-200"></span>
+                        <span id="userRole" class="px-2 py-0.5 rounded-full text-xs bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-200"></span>
+                    </div>
+                    <button id="loginBtn" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                        Đăng nhập
+                    </button>
+                    <button id="logoutBtn" class="hidden px-4 py-2 bg-gray-200 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-dark-600 transition-colors font-medium">
+                        Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-72 bg-white dark:bg-dark-800 border-r border-gray-200 dark:border-dark-700 flex flex-col hidden lg:flex transition-all duration-300">
+            <div class="p-4 border-b border-gray-200 dark:border-dark-700">
+                <h3 class="text-lg font-semibold text-dark-900 dark:text-white">Menu</h3>
+            </div>
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto" id="navMenu">
+                <!-- Navigation items will be injected here -->
+            </nav>
+            <div class="p-4 border-t border-gray-200 dark:border-dark-700">
+                <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                    <span>v1.0.0</span>
+                    <span id="connectionStatus" class="flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                        <span>Online</span>
+                    </span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <section class="flex-1 flex flex-col min-w-0">
+            <!-- Chat Header -->
+            <div class="bg-white dark:bg-dark-800 border-b border-gray-200 dark:border-dark-700 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-semibold text-dark-900 dark:text-white" id="chatTitle">Trợ lý AI</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400" id="chatSubtitle">Hỏi tôi bất cứ điều gì về hồ sơ, lương, tài chính...</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="clearChatBtn" class="px-3 py-1.5 text-sm bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-dark-600 transition-colors">
+                            Xóa hội thoại
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin">
+                <!-- Welcome message -->
+                <div class="chat-bubble max-w-3xl mx-auto text-center text-gray-500 dark:text-gray-400 py-12">
+                    <div class="w-16 h-16 mx-auto mb-4 bg-primary-100 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center">
+                        <svg class="w-8 h-8 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-medium text-dark-900 dark:text-white mb-2">Chào mừng đến với Trợ lý AI</h3>
+                    <p class="text-gray-600 dark:text-gray-300 max-w-md mx-auto">
+                        Tôi có thể giúp bạn tra cứu hồ sơ cán bộ, lương, tài chính, tri thức nội bộ, hoặc xử lý file đính kèm.
+                    </p>
+                    <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto">
+                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Danh sách cán bộ Viện Vật Lý">
+                            <div class="font-medium text-sm text-dark-900 dark:text-white">👥 Danh sách cán bộ</div>
+                        </button>
+                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Tra cứu lương cán bộ Nguyễn Văn A">
+                            <div class="font-medium text-sm text-dark-900 dark:text-white">💰 Tra cứu lương</div>
+                        </button>
+                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Tìm đề tài khoa học năm 2024">
+                            <div class="font-medium text-sm text-dark-900 dark:text-white">📊 Tài chính/Đề tài</div>
+                        </button>
+                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Quy định chi tiêu nội bộ">
+                            <div class="font-medium text-sm text-dark-900 dark:text-white">📚 Tra cứu quy định</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden px-6 pb-4">
+                <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                    <div class="typing-indicator flex items-center">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <span class="text-sm">AI đang suy nghĩ...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Chat Input -->
+        <div class="bg-white dark:bg-dark-800 border-t border-gray-200 dark:border-dark-700 p-4">
+            <form id="chatForm" class="flex items-end gap-3 max-w-4xl mx-auto w-full">
+                <div class="flex-1 relative">
+                    <textarea
+                        id="chatInput"
+                        rows="1"
+                        placeholder="Nhập câu hỏi hoặc nhấn Enter để gửi..."
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-xl text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                        style="min-height: 48px; max-height: 150px;"
+                    ></textarea>
+                </div>
+                <div class="flex flex-col gap-2 ml-2">
+                    <button
+                        type="submit"
+                        id="sendBtn"
+                        class="px-6 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled
+                    >
+                        Gửi
+                    </button>
+                    <label class="px-4 py-2 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-dark-600 transition-colors cursor-pointer text-center text-sm">
+                        📎 File
+                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.txt,.xlsx">
+                    </label>
+                </div>
+            </form>
+            <p class="text-xs text-gray-400 dark:text-gray-500 text-center mt-2">
+                Nhấn <kbd class="px-1.5 py-0.5 bg-gray-100 dark:bg-dark-700 rounded">Enter</kbd> để gửi, <kbd class="px-1.5 py-0.5 bg-gray-100 dark:bg-dark-700 rounded">Shift+Enter</kbd> để xuống dòng
+            </p>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white dark:bg-dark-800 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold text-dark-900 dark:text-white">Đăng nhập</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tên đăng nhập</label>
+                    <input type="text" id="modalUsername" class="w-full px-4 py-2 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-lg text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Nhập tên đăng nhập" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Mật khẩu</label>
+                    <input type="password" id="modalPassword" class="w-full px-4 py-2 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-lg text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Nhập mật khẩu" required>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                    Đăng nhập
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ============= CONFIG =============
+        const SUPABASE_URL = 'https://kvymgzfdgotogzlnphfm.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2eW1nemZkZ290b2d6bG5waGZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2NjM5NDAsImV4cCI6MjA2MTIzOTk0MH0.Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8';
+        const API_BASE = '/api';
+
+        // ============= STATE =============
+        let supabase = null;
+        let currentUser = null;
+        let currentSession = null;
+        let chatHistory = [];
+        let isTyping = false;
+
+        // ============= DOM ELEMENTS =============
+        const elements = {
+            loginBtn: document.getElementById('loginBtn'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            loginModal: document.getElementById('loginModal'),
+            closeModal: document.getElementById('closeModal'),
+            loginForm: document.getElementById('loginForm'),
+            modalUsername: document.getElementById('modalUsername'),
+            modalPassword: document.getElementById('modalPassword'),
+            userInfo: document.getElementById('userInfo'),
+            userName: document.getElementById('userName'),
+            userRole: document.getElementById('userRole'),
+            chatMessages: document.getElementById('chatMessages'),
+            chatInput: document.getElementById('chatInput'),
+            chatForm: document.getElementById('chatForm'),
+            sendBtn: document.getElementById('sendBtn'),
+            fileInput: document.getElementById('fileInput'),
+            typingIndicator: document.getElementById('typingIndicator'),
+            clearChatBtn: document.getElementById('clearChatBtn'),
+            loginBtn: document.getElementById('loginBtn'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            closeModalBtn: document.getElementById('closeModal'),
+            navMenu: document.getElementById('navMenu'),
+            connectionStatus: document.getElementById('connectionStatus'),
+        };
+
+        // ============= NAVIGATION ITEMS =============
+        const navItems = [
+            { id: 'institute_home', label: '🏛️ Giới thiệu Viện', icon: '🏛️' },
+            { id: 'public_profile', label: '👤 Hồ sơ cá nhân', icon: '👤' },
+            { id: 'profile_list', label: '📋 Danh sách cán bộ', icon: '📋' },
+            { id: 'salary', label: '💰 Quản trị lương', icon: '💰' },
+            { id: 'finance', label: '📊 Tài chính/Đề tài', icon: '📊' },
+            { id: 'journal_admin', label: '📦 Sản phẩm khoa học', icon: '📦' },
+            { id: 'knowledge', label: '📚 Tri thức nội bộ', icon: '📚' },
+            { id: 'document_upload', label: '📝 Upload tài liệu', icon: '📝' },
+            { id: 'settings', label: '⚙️ Cài đặt', icon: '⚙️' },
+        ];
+
+        // ============= QUICK QUESTIONS =============
+        const quickQuestions = [
+            'Danh sách cán bộ Viện Vật Lý',
+            'Tra cứu lương cán bộ Nguyễn Văn A',
+            'Tìm đề tài khoa học năm 2024',
+            'Quy định chi tiêu nội bộ'
+        ];
+
+        // ============= INIT =============
+        async function init() {
+            // Initialize Supabase
+            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            // Check session
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                currentSession = session;
+                currentUser = session.user;
+                await loadUserProfile();
+            }
+
+            // Render navigation
+            renderNav();
+
+            // Bind events
+            bindEvents();
+
+            // Load chat history
+            loadChatHistory();
+
+            // Setup auto-resize textarea
+            setupTextareaAutoResize();
+        }
+
+        // ============= AUTH =============
+        async function loadUserProfile() {
+            if (!currentUser) return;
+            try {
+                const { data } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', currentUser.id)
+                    .single();
+                if (data) {
+                    updateUserUI(data);
+                }
+            } catch (e) {
+                console.error('Load profile error:', e);
+            }
+        }
+
+        function updateUserUI(profile) {
+            elements.userName.textContent = profile.full_name || profile.email || 'User';
+            elements.userRole.textContent = profile.role || 'user';
+            elements.userRole.className = 'px-2 py-0.5 rounded-full text-xs ' +
+                (profile.role === 'admin' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200' :
+                 profile.role === 'manager' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' :
+                 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-200');
+
+            elements.loginBtn.classList.add('hidden');
+            elements.logoutBtn.classList.remove('hidden');
+            elements.userInfo.classList.remove('hidden');
+            elements.userInfo.classList.add('flex');
+        }
+
+        function clearUserUI() {
+            elements.loginBtn.classList.remove('hidden');
+            elements.logoutBtn.classList.add('hidden');
+            elements.userInfo.classList.add('hidden');
+            elements.userInfo.classList.remove('flex');
+            elements.userName.textContent = '';
+            elements.userRole.textContent = '';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = elements.modalUsername.value.trim();
+            const password = elements.modalPassword.value.trim();
+
+            if (!email || !password) {
+                alert('Vui lòng nhập đầy đủ thông tin');
+                return;
+            }
+
+            const submitBtn = elements.loginForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang đăng nhập...';
+
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email, password
+                });
+
+                if (error) throw error;
+
+                currentSession = data.session;
+                currentUser = data.user;
+                await loadUserProfile();
+                closeModal();
+                elements.loginForm.reset();
+                addMessage('assistant', `✅ Đăng nhập thành công! Chào ${currentUser.email}`);
+            } catch (err) {
+                alert('Đăng nhập thất bại: ' + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Đăng nhập';
+            }
+        }
+
+        async function handleLogout() {
+            await supabase.auth.signOut();
+            currentSession = null;
+            currentUser = null;
+            clearUserUI();
+            chatHistory = [];
+            renderMessages();
+            addMessage('assistant', '👋 Đã đăng xuất. Hẹn gặp lại!');
+        }
+
+        function openModal() {
+            elements.loginModal.classList.remove('hidden');
+            elements.modalUsername.focus();
+        }
+
+        function closeModal() {
+            elements.loginModal.classList.add('hidden');
+            elements.loginForm.reset();
+        }
+
+        // ============= NAVIGATION =============
+        function renderNav() {
+            elements.navMenu.innerHTML = navItems.map(item => `
+                <button class="navItem w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-gray-700 dark:text-gray-200 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors font-medium"
+                        data-page="${item.id}">
+                    <span class="text-xl">${item.icon}</span>
+                    <span>${item.label}</span>
+                </button>
+            `).join('');
+
+            // Bind nav clicks
+            document.querySelectorAll('.navItem').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.navItem').forEach(b => b.classList.remove('bg-primary-100', 'dark:bg-primary-900/50', 'text-primary-700', 'dark:text-primary-300'));
+                    btn.classList.add('bg-primary-100', 'dark:bg-primary-900/50', 'text-primary-700', 'dark:text-primary-300');
+                });
+            });
+        }
+
+        // ============= CHAT =============
+        function loadChatHistory() {
+            const saved = localStorage.getItem('chatHistory');
+            if (saved) {
+                try {
+                    chatHistory = JSON.parse(saved);
+                    renderMessages();
+                } catch (e) {
+                    console.error('Load chat history error:', e);
+                }
+            }
+        }
+
+        function saveChatHistory() {
+            localStorage.setItem('chatHistory', JSON.stringify(chatHistory.slice(-50)));
+        }
+
+        function renderMessages() {
+            const welcomeMsg = elements.chatMessages.querySelector('.chat-bubble.max-w-3xl.mx-auto');
+            if (welcomeMsg && chatHistory.length > 0) {
+                welcomeMsg.remove();
+            }
+
+            // Keep only welcome message if no history
+            if (chatHistory.length === 0) return;
+
+            // Re-render all messages
+            const messagesContainer = elements.chatMessages;
+            const welcomeEl = messagesContainer.querySelector('.chat-bubble.max-w-3xl.mx-auto');
+
+            // Clear all except welcome
+            messagesContainer.querySelectorAll('.chat-bubble:not(.max-w-3xl.mx-auto)').forEach(el => el.remove());
+
+            chatHistory.forEach(msg => {
+                appendMessage(msg.role, msg.content, msg.files);
+            });
+
+            scrollToBottom();
+        }
+
+        function appendMessage(role, content, files = null) {
+            const isUser = role === 'user';
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble max-w-[80%] ${isUser ? 'ml-auto' : 'mr-auto'}`;
+
+            const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+            bubble.innerHTML = `
+                <div class="${isUser ? 'bg-primary-600 text-white' : 'bg-white dark:bg-dark-800 text-dark-900 dark:text-white'} rounded-2xl px-4 py-3 shadow-sm">
+                    ${isUser ? '' : `
+                    <div class="flex items-start gap-2">
+                        <div class="w-8 h-8 flex-shrink-0 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                    `}
+                    <div class="${isUser ? '' : 'prose prose-sm dark:prose-invert max-w-none'}">${formatContent(content)}</div>
+                    ${files && files.length > 0 ? `
+                        <div class="mt-2 space-y-1">
+                            ${files.map(f => `
+                                <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-dark-700/50 px-2 py-1 rounded">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a0.5 0.5 0 00.707.708l6.586-6.586a0.5 0.5 0 00-.707-.708z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span>${f.name}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    <div class="${isUser ? 'text-primary-100' : 'text-gray-400 dark:text-gray-500'} text-xs mt-1 text-right">${time}</div>
+                    ${isUser ? '' : `
+                        </div>
+                    </div>
+                    `}
+                </div>
+            `;
+
+            // Insert before typing indicator
+            const typingEl = document.getElementById('typingIndicator');
+            elements.chatMessages.insertBefore(bubble, typingEl);
+
+            scrollToBottom();
+        }
+
+        function formatContent(content) {
+            // Convert markdown-like formatting
+            return content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-dark-700 px-1 py-0.5 rounded text-sm">$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function showTyping(show) {
+            isTyping = show;
+            elements.typingIndicator.classList.toggle('hidden', !show);
+            elements.sendBtn.disabled = show;
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            const input = elements.chatInput;
+            const message = input.value.trim();
+            if (!message || isTyping) return;
+
+            // Disable input
+            input.disabled = true;
+            elements.sendBtn.disabled = true;
+
+            // Add user message
+            chatHistory.push({ role: 'user', content: message });
+            saveChatHistory();
+            appendMessage('user', message);
+            input.value = '';
+            input.style.height = 'auto';
+            input.disabled = false;
+
+            showTyping(true);
+
+            try {
+                // Prepare request
+                const payload = {
+                    message,
+                    history: chatHistory.slice(-10).map(m => ({ role: m.role, content: m.content }))
+                };
+
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(currentSession ? { 'Authorization': `Bearer ${currentSession.access_token}` } : {})
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({ detail: 'Lỗi server' }));
+                    throw new Error(err.detail || `HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Add assistant message
+                chatHistory.push({ role: 'assistant', content: data.answer });
+                saveChatHistory();
+                appendMessage('assistant', data.answer);
+            } catch (err) {
+                console.error('Chat error:', err);
+                appendMessage('assistant', `❌ Lỗi: ${err.message}`);
+            } finally {
+                showTyping(false);
+                input.disabled = false;
+                elements.sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+        function handleFileUpload(file) {
+            if (!file) return;
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File quá lớn (tối đa 10MB)');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const base64 = e.target.result.split(',')[1];
+                showTyping(true);
+
+                try {
+                    const response = await fetch(`${API_BASE}/chat`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            ...(currentSession ? { 'Authorization': `Bearer ${currentSession.access_token}` } : {})
+                        },
+                        body: JSON.stringify({
+                            message: 'Phân tích file đính kèm',
+                            file: { name: file.name, type: file.type, data: base64 }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error('Upload failed');
+
+                    const data = await response.json();
+                    chatHistory.push({ role: 'assistant', content: data.answer, files: [{ name: file.name, type: file.type }] });
+                    saveChatHistory();
+                    appendMessage('assistant', data.answer, [{ name: file.name, type: file.type }]);
+                } catch (err) {
+                    appendMessage('assistant', `❌ Lỗi upload: ${err.message}`);
+                } finally {
+                    showTyping(false);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearChat() {
+            if (confirm('Xóa toàn bộ lịch sử chat?')) {
+                chatHistory = [];
+                localStorage.removeItem('chatHistory');
+                renderMessages();
+                addMessage('assistant', '🗑️ Đã xóa lịch sử hội thoại. Có gì tôi có thể giúp?');
+            }
+        }
+
+        function addMessage(role, content, files = null) {
+            chatHistory.push({ role, content, files });
+            saveChatHistory();
+            appendMessage(role, content, files);
+        }
+
+        // ============= UI HELPERS =============
+        function setupTextareaAutoResize() {
+            const textarea = elements.chatInput;
+            textarea.addEventListener('input', () => {
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
+            });
+
+            textarea.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!isTyping && textarea.value.trim()) {
+                        elements.chatForm.dispatchEvent(new Event('submit'));
+                    }
+                }
+            });
+
+            textarea.addEventListener('input', () => {
+                elements.sendBtn.disabled = !textarea.value.trim() || isTyping;
+            });
+        }
+
+        function bindEvents() {
+            // Auth
+            elements.loginBtn.addEventListener('click', openModal);
+            elements.logoutBtn.addEventListener('click', handleLogout);
+            elements.closeModalBtn.addEventListener('click', closeModal);
+            elements.loginForm.addEventListener('submit', handleLogin);
+            elements.loginModal.addEventListener('click', (e) => {
+                if (e.target === elements.loginModal) closeModal();
+            });
+
+            // Chat
+            elements.chatForm.addEventListener('submit', sendMessage);
+            elements.clearChatBtn.addEventListener('click', clearChat);
+            elements.fileInput.addEventListener('change', (e) => {
+                if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+                e.target.value = '';
+            });
+
+            // Quick questions
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('quickBtn')) {
+                    elements.chatInput.value = e.target.dataset.q;
+                    elements.chatInput.style.height = 'auto';
+                    elements.chatInput.style.height = Math.min(elements.chatInput.scrollHeight, 150) + 'px';
+                    elements.sendBtn.disabled = false;
+                    elements.chatInput.focus();
+                }
+            });
+
+            // Modal close on Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModal();
+            });
+        }
+
+        // ============= START =============
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

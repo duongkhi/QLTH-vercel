@@ -1,0 +1,20 @@
+{
+  "buildCommand": "pip install -r requirements.txt",
+  "outputDirectory": "public",
+  "framework": "other",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/chat.py"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/public/index.html"
+    }
+  ],
+  "env": {
+    "SUPABASE_URL": "@supabase_url",
+    "SUPABASE_KEY": "@supabase_key",
+    "GEMINI_API_KEY": "@gemini_api_key"
+  }
+}

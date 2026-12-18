@@ -1,0 +1,11 @@
+# Backend dependencies for Vercel deployment
+# Minimal set for FastAPI + Supabase + Gemini
+
+fastapi==0.109.0
+uvicorn==0.27.0
+supabase==2.8.0
+google-generativeai==0.8.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+httpx==0.26.0

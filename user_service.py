@@ -1,6 +1,6 @@
 # user_service.py
+import os
 import re
-import streamlit as st
 from datetime import datetime
 from supabase_adapter import (
     load_json_from_db,
@@ -39,9 +39,9 @@ def load_auth_config():
     # Nếu đọc lỗi, ngoại lệ được giữ nguyên và tuyệt đối không ghi đè.
     cfg = load_json_from_db_strict("auth_config")
     if not cfg or "users" not in cfg:
-        if "DEFAULT_ADMIN_PW" not in st.secrets:
-            raise RuntimeError("Thiếu st.secrets['DEFAULT_ADMIN_PW'] – phải cung cấp mật khẩu admin mặc định.")
-        default_pw = st.secrets["DEFAULT_ADMIN_PW"]
+        default_pw = os.environ.get("DEFAULT_ADMIN_PW", "").strip()
+        if not default_pw:
+            raise RuntimeError("Thiếu DEFAULT_ADMIN_PW trong biến môi trường – phải cung cấp mật khẩu admin mặc định.")
         cfg = {"users": {
             "admin": {
                 "password_hash": hash_password(default_pw),
@@ -366,8 +366,6 @@ def get_username_from_salary_key(key: str) -> str | None:
     - Neu user co own_profile khop voi ho_va_ten trong entry salary_profiles, tra ve username do.
     - Tra ve None neu khong tim thay.
     """
-    from storage import load_auth_config, load_user_profile
-
     auth_cfg = load_auth_config() or {}
     users = auth_cfg.get("users", {})
 

@@ -1,14 +1,17 @@
-# tabs/salary/__init__.py
-# Salary tab views for Vercel deployment
+"""Các hàm lương dùng chung; giao diện được viết bằng JavaScript."""
 
-import streamlit as st
+from salary_service import (
+    build_notice,
+    latest_change,
+    load_salary_data,
+    salary_summary_rows,
+    save_salary_data,
+)
 
-
-def render_overview(ctx):
-    """Render tổng hợp lương."""
-    st.info("Chức năng tổng hợp lương đang phát triển cho Vercel deployment.")
-
-
-def render_notice(ctx):
-    """Render thông báo lương."""
-    st.info("Chức năng thông báo lương đang phát triển cho Vercel deployment.")
+__all__ = [
+    "build_notice",
+    "latest_change",
+    "load_salary_data",
+    "salary_summary_rows",
+    "save_salary_data",
+]

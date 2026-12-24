@@ -2,7 +2,6 @@
 # Công cụ tài chính cho AI Agent: tra cứu đề tài, sổ chứng từ, tra cứu tri thức
 
 from finance_service import load_finance_data, get_visible_project_ids
-from knowledge_service import search_knowledge_base as kb_search_knowledge_base
 
 
 def query_finance_data_tool(field: str, operator: str, value: str,

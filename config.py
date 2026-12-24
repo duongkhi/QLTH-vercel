@@ -12,11 +12,11 @@ MAX_CHARS = 25000
 MAX_RETRIES = 2
 
 MODELS_TO_TRY = [
-    {"name": "gemini-2.0-flash-exp", "thinking": types.ThinkingLevel.LOW if _GEN_AI_TYPES_AVAILABLE else None},
-    {"name": "gemini-1.5-flash", "thinking": types.ThinkingLevel.MINIMAL if _GEN_AI_TYPES_AVAILABLE else None},
-    {"name": "gemini-1.5-flash-8b", "thinking": types.ThinkingLevel.MINIMAL if _GEN_AI_TYPES_AVAILABLE else None},
+    {"name": "gemini-3.8-flash", "thinking": types.ThinkingLevel.LOW if _GEN_AI_TYPES_AVAILABLE else None},
+    {"name": "gemini-3.6-flash", "thinking": types.ThinkingLevel.MINIMAL if _GEN_AI_TYPES_AVAILABLE else None},
+    {"name": "gemini-3.5-flash-lite", "thinking": types.ThinkingLevel.MINIMAL if _GEN_AI_TYPES_AVAILABLE else None},
 ]
-CHAT_MODELS_TO_TRY = ["gemini-2.0-flash-exp", "gemini-1.5-flash", "gemini-1.5-flash-8b"]
+CHAT_MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
 
 FORM_TEMPLATE_PREFIX = "_form_template_"
 FORM_TEMPLATE_INDEX = "_form_template_index"

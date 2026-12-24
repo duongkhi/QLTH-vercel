@@ -6,8 +6,6 @@ import urllib.request
 import urllib.error
 from functools import lru_cache
 
-import streamlit as st
-
 from config import MAX_RETRIES
 
 
@@ -16,14 +14,8 @@ from config import MAX_RETRIES
 # ==========================================
 
 def _get_nvidia_api_key() -> str | None:
-    """Lấy NVIDIA_API_KEY từ st.secrets hoặc biến môi trường."""
-    try:
-        key = st.secrets.get("NVIDIA_API_KEY", "")
-    except Exception:
-        key = ""
-    if not key:
-        key = os.environ.get("NVIDIA_API_KEY", "")
-    return key or None
+    """Lấy NVIDIA_API_KEY từ biến môi trường của ứng dụng local."""
+    return os.environ.get("NVIDIA_API_KEY", "").strip() or None
 
 
 def call_nvidia(prompt: str, system: str | None = None, model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b",
@@ -232,14 +224,8 @@ def get_client():
 
 
 def _get_gemini_api_key() -> str | None:
-    """Lấy khóa Gemini độc lập với khóa NVIDIA."""
-    try:
-        key = st.secrets.get("GEMINI_API_KEY", "")
-    except Exception:
-        key = ""
-    if not key:
-        key = os.environ.get("GEMINI_API_KEY", "")
-    return key or None
+    """Lấy khóa Gemini từ biến môi trường của ứng dụng local."""
+    return os.environ.get("GEMINI_API_KEY", "").strip() or None
 
 
 @lru_cache(maxsize=1)
@@ -260,6 +246,11 @@ def get_gemini_client():
 def has_gemini_api_key() -> bool:
     """Cho UI kiểm tra khả năng dùng Gemini mà không phụ thuộc cấu hình NVIDIA."""
     return bool(_get_gemini_api_key() and _GEMINI_AVAILABLE)
+
+
+def has_nvidia_api_key() -> bool:
+    """Cho UI kiểm tra khả năng dùng NVIDIA Nemotron mà không phụ thuộc cấu hình Gemini."""
+    return bool(_get_nvidia_api_key())
 
 
 def _build_config(thinking, json_mode):
@@ -350,9 +341,9 @@ def generate_gemini_text_real(prompt: str) -> tuple[str | None, str | None]:
         # Danh sách model fallback, sap xep theo uu tien cao nhat truoc:
         # gemini-2.0-flash-exp, gemini-1.5-flash, gemini-1.5-flash-8b
         fallback_models = [
-            "gemini-2.0-flash-exp",
-            "gemini-1.5-flash",
-            "gemini-1.5-flash-8b",
+            "gemini-3.8-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
         ]
         MAX_ATTEMPTS_PER_MODEL = 3
         RETRY_WAIT_SECONDS = 10
@@ -363,7 +354,7 @@ def generate_gemini_text_real(prompt: str) -> tuple[str | None, str | None]:
                     # gemini-2.0-flash-exp khong ho tro ThinkingLevel.MINIMAL -> dung LOW
                     thinking = (
                         genai_types.ThinkingLevel.LOW
-                        if "2.0" in model_name
+                        if "3.8" in model_name
                         else genai_types.ThinkingLevel.MINIMAL
                     )
                     resp = client.models.generate_content(
@@ -429,9 +420,9 @@ def generate_gemini_with_file_real(
         # Danh sách model fallback, sap xep theo uu tien cao nhat truoc:
         # gemini-2.0-flash-exp, gemini-1.5-flash, gemini-1.5-flash-8b
         fallback_models = [
-            "gemini-2.0-flash-exp",
-            "gemini-1.5-flash",
-            "gemini-1.5-flash-8b",
+            "gemini-3.8-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
         ]
         MAX_ATTEMPTS_PER_MODEL = 3
         RETRY_WAIT_SECONDS = 10
@@ -441,7 +432,7 @@ def generate_gemini_with_file_real(
                 try:
                     thinking = (
                         genai_types.ThinkingLevel.LOW
-                        if "2.0" in model_name
+                        if "3.8" in model_name
                         else genai_types.ThinkingLevel.MINIMAL
                     )
                     resp = client.models.generate_content(

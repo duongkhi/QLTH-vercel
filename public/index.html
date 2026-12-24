@@ -1,725 +1,247 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hệ Thống Hồ Sơ & AI Agent - Viện Vật Lý</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            200: '#bfdbfe',
-                            300: '#93c5fd',
-                            400: '#60a5fa',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            800: '#1e40af',
-                            900: '#1e3a8a',
-                        },
-                        dark: {
-                            50: '#f8fafc',
-                            100: '#f1f5f9',
-                            200: '#e2e8f0',
-                            300: '#cbd5e1',
-                            400: '#94a3b8',
-                            500: '#64748b',
-                            600: '#475569',
-                            700: '#334155',
-                            800: '#1e293b',
-                            900: '#0f172a',
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        * {
-            font-family: 'Inter', system-ui, sans-serif;
-        }
-        .chat-bubble {
-            animation: fadeIn 0.3s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .typing-indicator span {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #64748b;
-            margin: 0 2px;
-            animation: bounce 1.4s infinite ease-in-out both;
-        }
-        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
-        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes bounce {
-            0%, 80%, 100% { transform: scale(0); }
-            40% { transform: scale(1); }
-        }
-        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cổng thông tin nội bộ, hồ sơ khoa học và AI Agent - Viện Vật lý">
+  <title>Viện Vật lý · Hệ Thống Hồ Sơ & AI Agent</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
 </head>
-<body class="bg-gray-50 dark:bg-dark-900 text-dark-900 dark:text-dark-50 min-h-screen flex flex-col">
-    <!-- Header -->
-    <header class="bg-white dark:bg-dark-800 border-b border-gray-200 dark:border-dark-700 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-600 to-primary-800 flex items-center justify-center">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                    </div>
-                    <span class="text-xl font-bold text-dark-900 dark:text-white">Hệ Thống Hồ Sơ</span>
-                </div>
-                <div class="flex items-center gap-4">
-                    <div id="userInfo" class="hidden items-center gap-2 text-sm">
-                        <span id="userName" class="font-medium text-dark-700 dark:text-dark-200"></span>
-                        <span id="userRole" class="px-2 py-0.5 rounded-full text-xs bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-200"></span>
-                    </div>
-                    <button id="loginBtn" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
-                        Đăng nhập
-                    </button>
-                    <button id="logoutBtn" class="hidden px-4 py-2 bg-gray-200 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-dark-600 transition-colors font-medium">
-                        Đăng xuất
-                    </button>
-                </div>
-            </div>
+<body>
+  <header class="institute-header">
+    <div class="institute-container">
+      <div class="institute-top-row">
+        <div class="institute-main">
+          <h1 class="institute-name">Viện Hàn lâm Khoa học &amp; Công nghệ Việt Nam</h1>
+          <h2 class="institute-unit">Viện Vật lý</h2>
         </div>
-    </header>
+        <div class="institute-actions">
+          <div class="lang-switch">
+            <button class="lang-btn active" data-lang="vi">VIE</button>
+            <button class="lang-btn" data-lang="en">ENG</button>
+          </div>
+          <div class="auth-buttons">
+            <button id="loginOpenBtn" class="btn btn-secondary btn-sm">Đăng nhập</button>
+            <button id="logoutBtn" class="btn btn-secondary btn-sm" hidden>Đăng xuất</button>
+            <button id="registerBtn" class="btn btn-primary btn-sm">Đăng ký</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="institute-footer-bar">
+      <div class="institute-contact">
+        <p><strong>Địa chỉ:</strong> <span id="inst-address">Cập nhật địa chỉ tại đây</span></p>
+        <p><strong>Điện thoại:</strong> <span id="inst-phone">Cập nhật số điện thoại tại đây</span></p>
+        <p><strong>Email:</strong> <span id="inst-email">Cập nhật email tại đây</span></p>
+      </div>
+    </div>
+  </header>
+  <div id="loadingBar" class="loading-bar" hidden></div>
+  <div class="app-shell no-sidebar">
+    <div class="main-area">
+      <header class="topbar">
+        <button id="menuBtn" class="icon-btn mobile-only" aria-label="Mở menu">☰</button>
+        <div id="pageHeaderText">
+          <h1 id="pageTitle">Trang giới thiệu</h1>
+          <p id="pageSubtitle">Cổng thông tin quản lý hồ sơ, tài chính và nghiên cứu khoa học</p>
+        </div>
+        <span id="connectionBadge" class="badge badge-success">Local</span>
+      </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 flex overflow-hidden">
-        <!-- Sidebar -->
-        <aside id="sidebar" class="w-72 bg-white dark:bg-dark-800 border-r border-gray-200 dark:border-dark-700 flex flex-col hidden lg:flex transition-all duration-300">
-            <div class="p-4 border-b border-gray-200 dark:border-dark-700">
-                <h3 class="text-lg font-semibold text-dark-900 dark:text-white">Menu</h3>
+      <div class="content-frame">
+        <main id="mainContent" class="content">
+        <!-- TRANG CHỦ -->
+        <section id="view-home" class="view active-view">
+          <div class="inst-hero">
+            <span class="inst-eyebrow">Viện Hàn lâm Khoa học &amp; Công nghệ Việt Nam</span>
+            <h2>Cổng thông tin &amp; Hồ sơ Khoa học — Viện Vật lý</h2>
+            <p id="instituteIntro">Viện Vật lý là đơn vị thành viên của Viện Hàn lâm Khoa học &amp; Công nghệ Việt Nam, thực hiện nghiên cứu, đào tạo và ứng dụng công nghệ trong các lĩnh vực vật lý cơ bản và vật lý ứng dụng.</p>
+            <div class="inst-hero-actions">
+              <button type="button" class="btn-hero-light" data-go="profiles">Tra cứu hồ sơ cán bộ</button>
+              <button type="button" class="btn-hero-ghost" data-go="journal">Sản phẩm khoa học</button>
             </div>
-            <nav class="flex-1 p-4 space-y-2 overflow-y-auto" id="navMenu">
-                <!-- Navigation items will be injected here -->
-            </nav>
-            <div class="p-4 border-t border-gray-200 dark:border-dark-700">
-                <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                    <span>v1.0.0</span>
-                    <span id="connectionStatus" class="flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
-                        <span>Online</span>
-                    </span>
-                </div>
-            </div>
-        </aside>
+          </div>
 
-        <!-- Main Chat Area -->
-        <section class="flex-1 flex flex-col min-w-0">
-            <!-- Chat Header -->
-            <div class="bg-white dark:bg-dark-800 border-b border-gray-200 dark:border-dark-700 px-6 py-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 class="text-xl font-semibold text-dark-900 dark:text-white" id="chatTitle">Trợ lý AI</h2>
-                        <p class="text-sm text-gray-500 dark:text-gray-400" id="chatSubtitle">Hỏi tôi bất cứ điều gì về hồ sơ, lương, tài chính...</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button id="clearChatBtn" class="px-3 py-1.5 text-sm bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-dark-600 transition-colors">
-                            Xóa hội thoại
-                        </button>
-                    </div>
-                </div>
+          <div class="card">
+            <div class="inst-section-header">
+              <h3>Đơn vị trực thuộc / Phòng ban</h3>
+              <span>Cơ cấu tổ chức hiện hành</span>
             </div>
+            <div id="unitList" class="feature-grid">
+              <!-- Danh sách đơn vị được điền bởi JavaScript từ API -->
+            </div>
+          </div>
 
-            <!-- Chat Messages -->
-            <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin">
-                <!-- Welcome message -->
-                <div class="chat-bubble max-w-3xl mx-auto text-center text-gray-500 dark:text-gray-400 py-12">
-                    <div class="w-16 h-16 mx-auto mb-4 bg-primary-100 dark:bg-primary-900/30 rounded-2xl flex items-center justify-center">
-                        <svg class="w-8 h-8 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-lg font-medium text-dark-900 dark:text-white mb-2">Chào mừng đến với Trợ lý AI</h3>
-                    <p class="text-gray-600 dark:text-gray-300 max-w-md mx-auto">
-                        Tôi có thể giúp bạn tra cứu hồ sơ cán bộ, lương, tài chính, tri thức nội bộ, hoặc xử lý file đính kèm.
-                    </p>
-                    <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto">
-                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Danh sách cán bộ Viện Vật Lý">
-                            <div class="font-medium text-sm text-dark-900 dark:text-white">👥 Danh sách cán bộ</div>
-                        </button>
-                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Tra cứu lương cán bộ Nguyễn Văn A">
-                            <div class="font-medium text-sm text-dark-900 dark:text-white">💰 Tra cứu lương</div>
-                        </button>
-                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Tìm đề tài khoa học năm 2024">
-                            <div class="font-medium text-sm text-dark-900 dark:text-white">📊 Tài chính/Đề tài</div>
-                        </button>
-                        <button class="quickBtn p-3 bg-white dark:bg-dark-800 border border-gray-200 dark:border-dark-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors text-left" data-q="Quy định chi tiêu nội bộ">
-                            <div class="font-medium text-sm text-dark-900 dark:text-white">📚 Tra cứu quy định</div>
-                        </button>
-                    </div>
-                </div>
-            </div>
+          <div class="inst-pillars">
+            <article class="card inst-pillar">
+              <span class="inst-pillar-icon">👤</span>
+              <h3>Hồ sơ khoa học</h3>
+              <p>Tra cứu thông tin công khai, đề tài, bài báo quốc tế và văn bằng sở hữu trí tuệ của cán bộ.</p>
+            </article>
+            <article class="card inst-pillar">
+              <span class="inst-pillar-icon">💰</span>
+              <h3>Lương &amp; tài chính</h3>
+              <p>Quản lý biến động lương, gửi thông báo, theo dõi kinh phí đề tài, giải ngân và sổ chứng từ.</p>
+            </article>
+            <article class="card inst-pillar">
+              <span class="inst-pillar-icon">🤖</span>
+              <h3>Trợ lý AI có phân quyền</h3>
+              <p>Hỗ trợ tra cứu quy chế, trích xuất tài liệu và tự động điền biểu mẫu bảo đảm quyền riêng tư.</p>
+            </article>
+          </div>
 
-            <!-- Typing Indicator -->
-            <div id="typingIndicator" class="hidden px-6 pb-4">
-                <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                    <div class="typing-indicator flex items-center">
-                        <span></span><span></span><span></span>
-                    </div>
-                    <span class="text-sm">AI đang suy nghĩ...</span>
-                </div>
-            </div>
+          <footer class="inst-footer">
+            <span>© Viện Vật lý — Viện Hàn lâm Khoa học &amp; Công nghệ Việt Nam</span>
+            <span>Hệ thống Hồ sơ &amp; AI Agent</span>
+          </footer>
         </section>
 
-        <!-- Chat Input -->
-        <div class="bg-white dark:bg-dark-800 border-t border-gray-200 dark:border-dark-700 p-4">
-            <form id="chatForm" class="flex items-end gap-3 max-w-4xl mx-auto w-full">
-                <div class="flex-1 relative">
-                    <textarea
-                        id="chatInput"
-                        rows="1"
-                        placeholder="Nhập câu hỏi hoặc nhấn Enter để gửi..."
-                        class="w-full px-4 py-3 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-xl text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
-                        style="min-height: 48px; max-height: 150px;"
-                    ></textarea>
-                </div>
-                <div class="flex flex-col gap-2 ml-2">
-                    <button
-                        type="submit"
-                        id="sendBtn"
-                        class="px-6 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled
-                    >
-                        Gửi
-                    </button>
-                    <label class="px-4 py-2 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-dark-600 transition-colors cursor-pointer text-center text-sm">
-                        📎 File
-                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.txt,.xlsx">
-                    </label>
-                </div>
-            </form>
-            <p class="text-xs text-gray-400 dark:text-gray-500 text-center mt-2">
-                Nhấn <kbd class="px-1.5 py-0.5 bg-gray-100 dark:bg-dark-700 rounded">Enter</kbd> để gửi, <kbd class="px-1.5 py-0.5 bg-gray-100 dark:bg-dark-700 rounded">Shift+Enter</kbd> để xuống dòng
-            </p>
-        </div>
-    </main>
+        <!-- HỒ SƠ CÁN BỘ -->
+        <section id="view-profiles" class="view">
+          <div class="section-heading"><div><h2>Hồ sơ cán bộ</h2><p>Chỉ hiển thị các trường được chủ hồ sơ cho phép công khai.</p></div></div>
+          <div class="toolbar card"><input id="profileSearch" type="search" placeholder="Tìm theo tên, chức vụ hoặc đơn vị..." aria-label="Tìm hồ sơ"><button id="profileReload" class="btn btn-secondary">Làm mới</button></div>
+          <div id="profileList" class="profile-grid"></div>
+          <div id="publicProfile" class="public-profile"></div>
+        </section>
 
-    <!-- Login Modal -->
-    <div id="loginModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white dark:bg-dark-800 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-xl font-bold text-dark-900 dark:text-white">Đăng nhập</h3>
-                <button id="closeModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
+        <!-- CÀI ĐẶT HỒ SƠ -->
+        <section id="view-settings" class="view">
+          <div class="section-heading"><div><h2>Cài đặt hồ sơ</h2><p>Chỉnh thông tin, quyền công khai, sản phẩm và tài liệu của bạn.</p></div><button id="settingsReload" class="btn btn-secondary">Tải lại</button></div>
+          <div id="settingsEmpty" class="card empty-state">Tài khoản chưa được liên kết hồ sơ cá nhân.</div>
+          <div id="settingsContent" hidden>
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-settings-tab="info">Thông tin chung</button>
+              <button class="tab" data-settings-tab="products">Sản phẩm khoa học</button>
+              <button class="tab" data-settings-tab="documents">Tài liệu &amp; biểu mẫu</button>
+              <button class="tab" data-settings-tab="account">Tài khoản</button>
             </div>
-            <form id="loginForm" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tên đăng nhập</label>
-                    <input type="text" id="modalUsername" class="w-full px-4 py-2 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-lg text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Nhập tên đăng nhập" required>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Mật khẩu</label>
-                    <input type="password" id="modalPassword" class="w-full px-4 py-2 bg-gray-50 dark:bg-dark-700 border border-gray-200 dark:border-dark-600 rounded-lg text-dark-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="Nhập mật khẩu" required>
-                </div>
-                <button type="submit" class="w-full py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
-                    Đăng nhập
-                </button>
-            </form>
-        </div>
+            <div id="settings-info" class="settings-tab active-tab">
+              <div class="card"><div class="avatar-editor"><div id="settingsAvatar" class="avatar">HS</div><div><h3>Ảnh đại diện</h3><input id="avatarFile" type="file" accept="image/png,image/jpeg"><button id="avatarSave" class="btn btn-secondary">Lưu ảnh</button></div></div></div>
+              <form id="profileForm" class="card">
+                <div class="form-grid" id="profileFields"></div>
+                <label class="full-field">Hướng nghiên cứu<textarea id="field_huong_nghien_cuu" rows="4"></textarea></label>
+                <details class="json-details"><summary>Các trường dữ liệu khác dạng JSON</summary><textarea id="profileExtraJson" rows="8" spellcheck="false"></textarea><small>Không ghi đè các trường đã nhập ở trên. Có thể thêm danh sách đề tài, văn bằng, giải thưởng...</small></details>
+                <fieldset><legend>Các nhóm được công khai</legend><div id="publicFieldChoices" class="check-grid"></div></fieldset>
+                <button type="submit" class="btn btn-primary">Lưu hồ sơ</button>
+              </form>
+            </div>
+            <div id="settings-products" class="settings-tab">
+              <form id="productForm" class="card form-stack">
+                <h3>Thêm / sửa sản phẩm</h3>
+                <div class="form-grid"><label>Loại sản phẩm<select id="productSource"><option value="bai_bao_cong_bo">Bài báo khoa học</option><option value="de_tai">Đề tài &amp; dự án</option><option value="van_bang_shtt">Văn bằng SHTT</option><option value="san_pham_khoa_hoc">Sách &amp; giáo trình</option></select></label><label>Vị trí chỉnh sửa<input id="productIndex" type="number" min="0" placeholder="Để trống để thêm mới"></label></div>
+                <label>Dữ liệu sản phẩm (JSON)<textarea id="productJson" rows="8" required spellcheck="false"></textarea></label>
+                <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
+              </form>
+              <div id="productList" class="item-list"></div>
+            </div>
+            <div id="settings-documents" class="settings-tab">
+              <form id="documentForm" class="card form-stack">
+                <h3>Phân tích tài liệu bằng AI</h3>
+                <div class="form-grid"><label>Loại tài liệu<select id="documentType"><option value="cv">CV / lý lịch</option><option value="degree">Văn bằng SHTT</option><option value="salary_notice">Quyết định / biến động lương</option><option value="contract">Hợp đồng đề tài</option><option value="form">Biểu mẫu</option></select></label><label>File<input id="documentFile" type="file" required></label></div>
+                <button type="submit" class="btn btn-primary">Đọc và trích xuất</button>
+              </form>
+              <div id="documentResult" class="card" hidden></div>
+              <div class="card form-stack"><h3>Điền tự động trên Chrome</h3><p>Mở Chrome với <code>--remote-debugging-port=9222</code>, đi tới trang biểu mẫu rồi nhấn nút bên dưới.</p><label>Địa chỉ trang (không bắt buộc)<input id="autofillUrl" type="url" placeholder="https://..."></label><button id="autofillBtn" class="btn btn-secondary">Điền từ hồ sơ hiện tại</button></div>
+            </div>
+            <div id="settings-account" class="settings-tab">
+              <form id="passwordForm" class="card form-stack narrow-form"><h3>Đổi mật khẩu</h3><label>Mật khẩu hiện tại<input id="currentPassword" type="password" required></label><label>Mật khẩu mới<input id="newPassword" type="password" minlength="6" required></label><button type="submit" class="btn btn-primary">Đổi mật khẩu</button></form>
+            </div>
+          </div>
+        </section>
+
+        <!-- QUẢN TRỊ LƯƠNG -->
+        <section id="view-salary" class="view">
+          <div class="section-heading"><div><h2>Quản trị lương</h2><p>Tổng hợp, biến động, nạp Excel và thông báo lương.</p></div><button id="salaryCreateBtn" class="btn btn-primary">Tạo hồ sơ lương</button></div>
+          <div class="toolbar card"><input id="salarySearch" type="search" placeholder="Tìm họ tên, email hoặc đơn vị..."><button id="salaryReload" class="btn btn-secondary">Làm mới</button><button id="salaryNoticeBtn" class="btn btn-accent">Thông báo lương</button></div>
+          <div class="table-wrap card"><table><thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Bậc / hệ số</th><th>Tiền lương</th><th>Thực nhận</th><th>Tháng</th><th></th></tr></thead><tbody id="salaryTable"></tbody></table></div>
+          <div id="salaryDetail" class="detail-area"></div>
+          <details id="salaryImportPanel" class="card expandable"><summary>Nạp bảng lương từ Excel</summary><form id="salaryImportForm" class="form-stack"><p>Đọc các sheet Luong BC-KB, VLQT, Khac và Thuong xuyen. Luôn xem trước thay đổi trước khi lưu.</p><div class="form-grid three"><label>File Excel<input id="salaryExcelFile" type="file" accept=".xlsx" required></label><label>Tháng<input id="salaryImportMonth" type="number" min="1" max="12" required></label><label>Năm<input id="salaryImportYear" type="number" min="2000" max="2100" required></label></div><div class="button-row"><button type="submit" class="btn btn-secondary">Kiểm tra thay đổi</button><button id="salaryImportApply" type="button" class="btn btn-primary" disabled>Lưu thay đổi vào Supabase</button></div></form><div id="salaryImportResult"></div></details>
+        </section>
+
+        <!-- TÀI CHÍNH & ĐỀ TÀI -->
+        <section id="view-finance" class="view">
+          <div class="section-heading"><div><h2>Tài chính &amp; đề tài</h2><p>Theo dõi ngân sách, giải ngân và sổ chứng từ.</p></div><button id="projectCreateBtn" class="btn btn-primary">Thêm đề tài</button></div>
+          <div id="financeMetrics" class="metric-grid"></div>
+          <div class="toolbar card"><input id="financeSearch" type="search" placeholder="Tìm mã, tên đề tài hoặc chủ nhiệm..."><button id="financeReload" class="btn btn-secondary">Làm mới</button><button id="transactionCreateBtn" class="btn btn-secondary">Thêm chứng từ</button></div>
+          <div class="table-wrap card"><table><thead><tr><th>Mã</th><th>Tên đề tài</th><th>Chủ nhiệm</th><th>KP thực tế</th><th>Lũy kế</th><th>Tỷ lệ</th><th></th></tr></thead><tbody id="financeTable"></tbody></table></div>
+          <details class="card expandable"><summary>Nạp danh mục đề tài từ Excel</summary><form id="financeImportForm" class="inline-form"><input id="financeExcelFile" type="file" accept=".xlsx" required><button class="btn btn-secondary" type="submit">Kiểm tra &amp; ghi đè danh mục</button></form><p class="warning-text">Thao tác ghi đè danh mục đề tài/giải ngân, giữ nguyên chứng từ nhập tay.</p></details>
+          <div class="card"><div class="section-heading"><h3>Sổ chứng từ</h3></div><div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Số CT</th><th>Đề tài</th><th>Nội dung</th><th>Số tiền</th><th></th></tr></thead><tbody id="transactionTable"></tbody></table></div></div>
+        </section>
+
+        <!-- SẢN PHẨM KHOA HỌC -->
+        <section id="view-journal" class="view">
+          <div class="section-heading"><div><h2>Sản phẩm khoa học</h2><p>Thống kê công bố và danh mục chất lượng tạp chí.</p></div><button id="publicationReload" class="btn btn-secondary">Tải lại</button></div>
+          <div class="tabs"><button class="tab active" data-journal-tab="publications">Công bố khoa học</button><button class="tab" data-journal-tab="catalog">Danh mục chất lượng</button><button class="tab" data-journal-tab="degrees">Văn bằng SHTT</button></div>
+          <div id="journal-publications" class="journal-tab active-tab">
+            <form id="publicationFilter" class="toolbar card"><input name="from_year" type="number" placeholder="Từ năm"><input name="to_year" type="number" placeholder="Đến năm"><input name="unit" placeholder="Đơn vị"><input name="person" placeholder="Cá nhân"><button class="btn btn-primary" type="submit">Lọc</button><button id="publicationExport" type="button" class="btn btn-secondary">Xuất Excel</button></form>
+            <div id="publicationSummary" class="metric-grid"></div><div class="toolbar card"><input id="publicationSearch" type="search" placeholder="Tìm trong kết quả..."></div><div class="table-wrap card"><table><thead><tr><th>Tên bài báo</th><th>Tác giả</th><th>Tạp chí</th><th>Năm</th><th>Chỉ số</th><th>Quý</th><th>DOI</th></tr></thead><tbody id="publicationTable"></tbody></table></div>
+          </div>
+          <div id="journal-catalog" class="journal-tab">
+            <form id="catalogSearchForm" class="toolbar card"><input id="catalogQuery" type="search" minlength="2" placeholder="Tên tạp chí, ISSN, ISBN hoặc DOI"><button class="btn btn-primary" type="submit">Tìm danh mục</button></form>
+            <div class="table-wrap card"><table><thead><tr><th>Tạp chí</th><th>ISSN</th><th>Chỉ số</th><th>Quý</th><th>Năm</th><th></th></tr></thead><tbody id="catalogTable"></tbody></table></div>
+            <form id="catalogUploadForm" class="card inline-form"><input id="catalogFile" type="file" accept=".csv,.xlsx,.xls,.docx" required><button class="btn btn-secondary" type="submit">Nạp danh mục mới</button></form>
+          </div>
+          <div id="journal-degrees" class="journal-tab"><div class="card"><h3>Văn bằng sở hữu trí tuệ</h3><p>Văn bằng được lưu trong hồ sơ cá nhân. Vào Cài đặt hồ sơ → Sản phẩm khoa học để thêm/sửa; dùng nút phân tích tài liệu để điền tự động.</p><button class="btn btn-primary" data-go="settings">Quản lý văn bằng</button></div><div id="degreeList" class="item-list"></div></div>
+        </section>
+
+        <!-- TRI THỨC NỘI BỘ -->
+        <section id="view-knowledge" class="view">
+          <div class="section-heading"><div><h2>Tri thức nội bộ</h2><p>Quy chế, thông tư và định mức đã trích xuất từ PDF.</p></div></div>
+          <form id="knowledgeUploadForm" class="card inline-form"><input id="knowledgeFile" type="file" accept=".pdf" required><select id="knowledgeModule"><option value="finance">Tài chính</option><option value="admin">Hành chính</option><option value="other">Khác</option></select><button class="btn btn-primary" type="submit">Phân tích &amp; lưu</button></form>
+          <div id="knowledgeList" class="item-list"></div>
+        </section>
+
+        <!-- THƯ VIỆN BIỂU MẪU -->
+        <section id="view-templates" class="view">
+          <div class="section-heading"><div><h2>Thư viện biểu mẫu</h2><p>Lưu và tải các mẫu DOCX dùng chung.</p></div></div>
+          <form id="templateForm" class="card form-stack"><div class="form-grid three"><label>Tên biểu mẫu<input id="templateName" required></label><label>Nhóm<input id="templateCategory"></label><label>File DOCX<input id="templateFile" type="file" accept=".docx" required></label></div><label>Mô tả<input id="templateDescription"></label><button class="btn btn-primary" type="submit">Lưu biểu mẫu</button></form>
+          <div id="templateList" class="item-list"></div>
+        </section>
+
+        <!-- KHO SKILL -->
+        <section id="view-skills" class="view">
+          <div class="section-heading"><div><h2>Kho Skill</h2><p>Chạy tự động hóa theo quyền được cấp.</p></div><button id="skillInitializeBtn" class="btn btn-secondary">Đồng bộ mặc định</button></div>
+          <div class="two-column-layout"><div><div id="skillList" class="item-list"></div></div><div class="card form-stack"><h3>Chạy Skill</h3><label>Tên Skill<input id="skillRunName" readonly></label><label>Tham số JSON<textarea id="skillRunArgs" rows="10">{}</textarea></label><button id="skillRunBtn" class="btn btn-primary" disabled>Chạy</button><div id="skillRunResult"></div><hr><details id="skillAdminPanel"><summary>Quản trị / tạo Skill bằng AI</summary><label>Yêu cầu nghiệp vụ<textarea id="skillGenerateRequest" rows="4"></textarea></label><button id="skillGenerateBtn" class="btn btn-secondary" type="button">Tạo mã bằng AI</button><div class="form-grid"><label>Tên Skill<input id="skillEditName"></label><label>Người được dùng<input id="skillAllowedUsers" placeholder="admin,user1"></label></div><label>Mô tả<input id="skillEditDescription"></label><label>Mã Python<textarea id="skillEditCode" rows="12" spellcheck="false"></textarea></label><div class="button-row"><button id="skillSaveBtn" class="btn btn-primary" type="button">Lưu Skill</button><button id="skillDeleteBtn" class="btn btn-danger" type="button">Xóa Skill</button></div></details></div></div>
+        </section>
+
+        <!-- QUẢN TRỊ NGƯỜI DÙNG -->
+        <section id="view-users" class="view">
+          <div class="section-heading"><div><h2>Quản trị người dùng</h2><p>Tài khoản, hồ sơ liên kết và quyền công cụ.</p></div><button id="userCreateBtn" class="btn btn-primary">Tạo tài khoản</button></div>
+          <div class="toolbar card"><input id="userSearch" type="search" placeholder="Tìm username hoặc họ tên..."><button id="userReload" class="btn btn-secondary">Làm mới</button></div>
+          <div class="table-wrap card"><table><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Hồ sơ</th><th>Quyền công cụ</th><th></th></tr></thead><tbody id="userTable"></tbody></table></div>
+        </section>
+
+        <!-- DỮ LIỆU & CẤU HÌNH AI -->
+        <section id="view-data" class="view">
+          <div class="section-heading"><div><h2>Dữ liệu &amp; cấu hình AI</h2><p>Chỉ dành cho quản trị viên.</p></div></div>
+          <div class="two-column-layout"><div class="card"><h3>Khóa dữ liệu Supabase</h3><input id="dataKeySearch" type="search" placeholder="Tìm khóa..."><div id="dataKeyList" class="key-list"></div></div><div class="card form-stack"><h3 id="dataEditorTitle">Nội dung JSON</h3><textarea id="dataEditor" rows="22" spellcheck="false"></textarea><div class="button-row"><button id="dataSaveBtn" class="btn btn-primary" disabled>Lưu dữ liệu</button><button id="dataDeleteBtn" class="btn btn-danger" disabled>Xóa khóa</button></div><hr><h3>Cấu hình prompt AI</h3><textarea id="aiSystemPrompt" rows="6"></textarea><button id="aiSaveBtn" class="btn btn-secondary">Lưu prompt</button></div></div>
+        </section>
+      </main>
+      </div>
     </div>
-
-    <script>
-        // ============= CONFIG =============
-        const SUPABASE_URL = 'https://kvymgzfdgotogzlnphfm.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2eW1nemZkZ290b2d6bG5waGZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2NjM5NDAsImV4cCI6MjA2MTIzOTk0MH0.Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8';
-        const API_BASE = '/api';
-
-        // ============= STATE =============
-        let supabase = null;
-        let currentUser = null;
-        let currentSession = null;
-        let chatHistory = [];
-        let isTyping = false;
-
-        // ============= DOM ELEMENTS =============
-        const elements = {
-            loginBtn: document.getElementById('loginBtn'),
-            logoutBtn: document.getElementById('logoutBtn'),
-            loginModal: document.getElementById('loginModal'),
-            closeModal: document.getElementById('closeModal'),
-            loginForm: document.getElementById('loginForm'),
-            modalUsername: document.getElementById('modalUsername'),
-            modalPassword: document.getElementById('modalPassword'),
-            userInfo: document.getElementById('userInfo'),
-            userName: document.getElementById('userName'),
-            userRole: document.getElementById('userRole'),
-            chatMessages: document.getElementById('chatMessages'),
-            chatInput: document.getElementById('chatInput'),
-            chatForm: document.getElementById('chatForm'),
-            sendBtn: document.getElementById('sendBtn'),
-            fileInput: document.getElementById('fileInput'),
-            typingIndicator: document.getElementById('typingIndicator'),
-            clearChatBtn: document.getElementById('clearChatBtn'),
-            loginBtn: document.getElementById('loginBtn'),
-            logoutBtn: document.getElementById('logoutBtn'),
-            closeModalBtn: document.getElementById('closeModal'),
-            navMenu: document.getElementById('navMenu'),
-            connectionStatus: document.getElementById('connectionStatus'),
-        };
-
-        // ============= NAVIGATION ITEMS =============
-        const navItems = [
-            { id: 'institute_home', label: '🏛️ Giới thiệu Viện', icon: '🏛️' },
-            { id: 'public_profile', label: '👤 Hồ sơ cá nhân', icon: '👤' },
-            { id: 'profile_list', label: '📋 Danh sách cán bộ', icon: '📋' },
-            { id: 'salary', label: '💰 Quản trị lương', icon: '💰' },
-            { id: 'finance', label: '📊 Tài chính/Đề tài', icon: '📊' },
-            { id: 'journal_admin', label: '📦 Sản phẩm khoa học', icon: '📦' },
-            { id: 'knowledge', label: '📚 Tri thức nội bộ', icon: '📚' },
-            { id: 'document_upload', label: '📝 Upload tài liệu', icon: '📝' },
-            { id: 'settings', label: '⚙️ Cài đặt', icon: '⚙️' },
-        ];
-
-        // ============= QUICK QUESTIONS =============
-        const quickQuestions = [
-            'Danh sách cán bộ Viện Vật Lý',
-            'Tra cứu lương cán bộ Nguyễn Văn A',
-            'Tìm đề tài khoa học năm 2024',
-            'Quy định chi tiêu nội bộ'
-        ];
-
-        // ============= INIT =============
-        async function init() {
-            // Initialize Supabase
-            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-            // Check session
-            const { data: { session } } = await supabase.auth.getSession();
-            if (session) {
-                currentSession = session;
-                currentUser = session.user;
-                await loadUserProfile();
-            }
-
-            // Render navigation
-            renderNav();
-
-            // Bind events
-            bindEvents();
-
-            // Load chat history
-            loadChatHistory();
-
-            // Setup auto-resize textarea
-            setupTextareaAutoResize();
-        }
-
-        // ============= AUTH =============
-        async function loadUserProfile() {
-            if (!currentUser) return;
-            try {
-                const { data } = await supabase
-                    .from('profiles')
-                    .select('*')
-                    .eq('id', currentUser.id)
-                    .single();
-                if (data) {
-                    updateUserUI(data);
-                }
-            } catch (e) {
-                console.error('Load profile error:', e);
-            }
-        }
-
-        function updateUserUI(profile) {
-            elements.userName.textContent = profile.full_name || profile.email || 'User';
-            elements.userRole.textContent = profile.role || 'user';
-            elements.userRole.className = 'px-2 py-0.5 rounded-full text-xs ' +
-                (profile.role === 'admin' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200' :
-                 profile.role === 'manager' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' :
-                 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-200');
-
-            elements.loginBtn.classList.add('hidden');
-            elements.logoutBtn.classList.remove('hidden');
-            elements.userInfo.classList.remove('hidden');
-            elements.userInfo.classList.add('flex');
-        }
-
-        function clearUserUI() {
-            elements.loginBtn.classList.remove('hidden');
-            elements.logoutBtn.classList.add('hidden');
-            elements.userInfo.classList.add('hidden');
-            elements.userInfo.classList.remove('flex');
-            elements.userName.textContent = '';
-            elements.userRole.textContent = '';
-        }
-
-        async function handleLogin(e) {
-            e.preventDefault();
-            const email = elements.modalUsername.value.trim();
-            const password = elements.modalPassword.value.trim();
-
-            if (!email || !password) {
-                alert('Vui lòng nhập đầy đủ thông tin');
-                return;
-            }
-
-            const submitBtn = elements.loginForm.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Đang đăng nhập...';
-
-            try {
-                const { data, error } = await supabase.auth.signInWithPassword({
-                    email, password
-                });
-
-                if (error) throw error;
-
-                currentSession = data.session;
-                currentUser = data.user;
-                await loadUserProfile();
-                closeModal();
-                elements.loginForm.reset();
-                addMessage('assistant', `✅ Đăng nhập thành công! Chào ${currentUser.email}`);
-            } catch (err) {
-                alert('Đăng nhập thất bại: ' + err.message);
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Đăng nhập';
-            }
-        }
-
-        async function handleLogout() {
-            await supabase.auth.signOut();
-            currentSession = null;
-            currentUser = null;
-            clearUserUI();
-            chatHistory = [];
-            renderMessages();
-            addMessage('assistant', '👋 Đã đăng xuất. Hẹn gặp lại!');
-        }
-
-        function openModal() {
-            elements.loginModal.classList.remove('hidden');
-            elements.modalUsername.focus();
-        }
-
-        function closeModal() {
-            elements.loginModal.classList.add('hidden');
-            elements.loginForm.reset();
-        }
-
-        // ============= NAVIGATION =============
-        function renderNav() {
-            elements.navMenu.innerHTML = navItems.map(item => `
-                <button class="navItem w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-gray-700 dark:text-gray-200 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors font-medium"
-                        data-page="${item.id}">
-                    <span class="text-xl">${item.icon}</span>
-                    <span>${item.label}</span>
-                </button>
-            `).join('');
-
-            // Bind nav clicks
-            document.querySelectorAll('.navItem').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.navItem').forEach(b => b.classList.remove('bg-primary-100', 'dark:bg-primary-900/50', 'text-primary-700', 'dark:text-primary-300'));
-                    btn.classList.add('bg-primary-100', 'dark:bg-primary-900/50', 'text-primary-700', 'dark:text-primary-300');
-                });
-            });
-        }
-
-        // ============= CHAT =============
-        function loadChatHistory() {
-            const saved = localStorage.getItem('chatHistory');
-            if (saved) {
-                try {
-                    chatHistory = JSON.parse(saved);
-                    renderMessages();
-                } catch (e) {
-                    console.error('Load chat history error:', e);
-                }
-            }
-        }
-
-        function saveChatHistory() {
-            localStorage.setItem('chatHistory', JSON.stringify(chatHistory.slice(-50)));
-        }
-
-        function renderMessages() {
-            const welcomeMsg = elements.chatMessages.querySelector('.chat-bubble.max-w-3xl.mx-auto');
-            if (welcomeMsg && chatHistory.length > 0) {
-                welcomeMsg.remove();
-            }
-
-            // Keep only welcome message if no history
-            if (chatHistory.length === 0) return;
-
-            // Re-render all messages
-            const messagesContainer = elements.chatMessages;
-            const welcomeEl = messagesContainer.querySelector('.chat-bubble.max-w-3xl.mx-auto');
-
-            // Clear all except welcome
-            messagesContainer.querySelectorAll('.chat-bubble:not(.max-w-3xl.mx-auto)').forEach(el => el.remove());
-
-            chatHistory.forEach(msg => {
-                appendMessage(msg.role, msg.content, msg.files);
-            });
-
-            scrollToBottom();
-        }
-
-        function appendMessage(role, content, files = null) {
-            const isUser = role === 'user';
-            const bubble = document.createElement('div');
-            bubble.className = `chat-bubble max-w-[80%] ${isUser ? 'ml-auto' : 'mr-auto'}`;
-
-            const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-
-            bubble.innerHTML = `
-                <div class="${isUser ? 'bg-primary-600 text-white' : 'bg-white dark:bg-dark-800 text-dark-900 dark:text-white'} rounded-2xl px-4 py-3 shadow-sm">
-                    ${isUser ? '' : `
-                    <div class="flex items-start gap-2">
-                        <div class="w-8 h-8 flex-shrink-0 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-                            <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                            </svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                    `}
-                    <div class="${isUser ? '' : 'prose prose-sm dark:prose-invert max-w-none'}">${formatContent(content)}</div>
-                    ${files && files.length > 0 ? `
-                        <div class="mt-2 space-y-1">
-                            ${files.map(f => `
-                                <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-dark-700/50 px-2 py-1 rounded">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a0.5 0.5 0 00.707.708l6.586-6.586a0.5 0.5 0 00-.707-.708z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    <span>${f.name}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    ` : ''}
-                    <div class="${isUser ? 'text-primary-100' : 'text-gray-400 dark:text-gray-500'} text-xs mt-1 text-right">${time}</div>
-                    ${isUser ? '' : `
-                        </div>
-                    </div>
-                    `}
-                </div>
-            `;
-
-            // Insert before typing indicator
-            const typingEl = document.getElementById('typingIndicator');
-            elements.chatMessages.insertBefore(bubble, typingEl);
-
-            scrollToBottom();
-        }
-
-        function formatContent(content) {
-            // Convert markdown-like formatting
-            return content
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-dark-700 px-1 py-0.5 rounded text-sm">$1</code>')
-                .replace(/\n/g, '<br>');
-        }
-
-        function showTyping(show) {
-            isTyping = show;
-            elements.typingIndicator.classList.toggle('hidden', !show);
-            elements.sendBtn.disabled = show;
-            scrollToBottom();
-        }
-
-        function scrollToBottom() {
-            elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
-        }
-
-        async function sendMessage(e) {
-            e.preventDefault();
-            const input = elements.chatInput;
-            const message = input.value.trim();
-            if (!message || isTyping) return;
-
-            // Disable input
-            input.disabled = true;
-            elements.sendBtn.disabled = true;
-
-            // Add user message
-            chatHistory.push({ role: 'user', content: message });
-            saveChatHistory();
-            appendMessage('user', message);
-            input.value = '';
-            input.style.height = 'auto';
-            input.disabled = false;
-
-            showTyping(true);
-
-            try {
-                // Prepare request
-                const payload = {
-                    message,
-                    history: chatHistory.slice(-10).map(m => ({ role: m.role, content: m.content }))
-                };
-
-                const response = await fetch(`${API_BASE}/chat`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(currentSession ? { 'Authorization': `Bearer ${currentSession.access_token}` } : {})
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const err = await response.json().catch(() => ({ detail: 'Lỗi server' }));
-                    throw new Error(err.detail || `HTTP ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                // Add assistant message
-                chatHistory.push({ role: 'assistant', content: data.answer });
-                saveChatHistory();
-                appendMessage('assistant', data.answer);
-            } catch (err) {
-                console.error('Chat error:', err);
-                appendMessage('assistant', `❌ Lỗi: ${err.message}`);
-            } finally {
-                showTyping(false);
-                input.disabled = false;
-                elements.sendBtn.disabled = false;
-                input.focus();
-            }
-        }
-
-        function handleFileUpload(file) {
-            if (!file) return;
-            if (file.size > 10 * 1024 * 1024) {
-                alert('File quá lớn (tối đa 10MB)');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                const base64 = e.target.result.split(',')[1];
-                showTyping(true);
-
-                try {
-                    const response = await fetch(`${API_BASE}/chat`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            ...(currentSession ? { 'Authorization': `Bearer ${currentSession.access_token}` } : {})
-                        },
-                        body: JSON.stringify({
-                            message: 'Phân tích file đính kèm',
-                            file: { name: file.name, type: file.type, data: base64 }
-                        })
-                    });
-
-                    if (!response.ok) throw new Error('Upload failed');
-
-                    const data = await response.json();
-                    chatHistory.push({ role: 'assistant', content: data.answer, files: [{ name: file.name, type: file.type }] });
-                    saveChatHistory();
-                    appendMessage('assistant', data.answer, [{ name: file.name, type: file.type }]);
-                } catch (err) {
-                    appendMessage('assistant', `❌ Lỗi upload: ${err.message}`);
-                } finally {
-                    showTyping(false);
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function clearChat() {
-            if (confirm('Xóa toàn bộ lịch sử chat?')) {
-                chatHistory = [];
-                localStorage.removeItem('chatHistory');
-                renderMessages();
-                addMessage('assistant', '🗑️ Đã xóa lịch sử hội thoại. Có gì tôi có thể giúp?');
-            }
-        }
-
-        function addMessage(role, content, files = null) {
-            chatHistory.push({ role, content, files });
-            saveChatHistory();
-            appendMessage(role, content, files);
-        }
-
-        // ============= UI HELPERS =============
-        function setupTextareaAutoResize() {
-            const textarea = elements.chatInput;
-            textarea.addEventListener('input', () => {
-                textarea.style.height = 'auto';
-                textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
-            });
-
-            textarea.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (!isTyping && textarea.value.trim()) {
-                        elements.chatForm.dispatchEvent(new Event('submit'));
-                    }
-                }
-            });
-
-            textarea.addEventListener('input', () => {
-                elements.sendBtn.disabled = !textarea.value.trim() || isTyping;
-            });
-        }
-
-        function bindEvents() {
-            // Auth
-            elements.loginBtn.addEventListener('click', openModal);
-            elements.logoutBtn.addEventListener('click', handleLogout);
-            elements.closeModalBtn.addEventListener('click', closeModal);
-            elements.loginForm.addEventListener('submit', handleLogin);
-            elements.loginModal.addEventListener('click', (e) => {
-                if (e.target === elements.loginModal) closeModal();
-            });
-
-            // Chat
-            elements.chatForm.addEventListener('submit', sendMessage);
-            elements.clearChatBtn.addEventListener('click', clearChat);
-            elements.fileInput.addEventListener('change', (e) => {
-                if (e.target.files[0]) handleFileUpload(e.target.files[0]);
-                e.target.value = '';
-            });
-
-            // Quick questions
-            document.addEventListener('click', (e) => {
-                if (e.target.classList.contains('quickBtn')) {
-                    elements.chatInput.value = e.target.dataset.q;
-                    elements.chatInput.style.height = 'auto';
-                    elements.chatInput.style.height = Math.min(elements.chatInput.scrollHeight, 150) + 'px';
-                    elements.sendBtn.disabled = false;
-                    elements.chatInput.focus();
-                }
-            });
-
-            // Modal close on Escape
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeModal();
-            });
-        }
-
-        // ============= START =============
-        document.addEventListener('DOMContentLoaded', init);
-    </script>
+  </div>
+
+  <!-- TRỢ LÝ AI -->
+  <aside id="chatPanel" class="chat-panel" aria-label="Trợ lý AI">
+    <div class="chat-header"><div><strong>Trợ lý AI</strong><small>Tra cứu theo quyền của bạn</small></div><button id="chatCloseBtn" class="icon-btn">×</button></div>
+    <div id="chatMessages" class="chat-messages"><div class="chat-message assistant">Xin chào! Bạn có thể hỏi về hồ sơ, lương, tài chính hoặc tri thức nội bộ.</div></div>
+    <form id="chatForm" class="chat-form"><textarea id="chatInput" rows="2" placeholder="Nhập câu hỏi..." required></textarea><button class="btn btn-primary" type="submit">Gửi</button></form>
+  </aside>
+
+  <!-- MODAL ĐĂNG NHẬP -->
+  <dialog id="authDialog" class="modal">
+    <form id="authForm" class="modal-body form-stack">
+      <div class="modal-heading"><h2 id="authTitle">Đăng nhập</h2><button type="button" class="icon-btn" data-close-dialog="authDialog">×</button></div>
+      <div class="tabs"><button id="authLoginTab" type="button" class="tab active">Đăng nhập</button><button id="authRegisterTab" type="button" class="tab">Đăng ký</button></div>
+      <label>Tên đăng nhập<input id="authUsername" autocomplete="username" required></label>
+      <label>Mật khẩu<input id="authPassword" type="password" autocomplete="current-password" required></label>
+      <button id="authSubmit" type="submit" class="btn btn-primary btn-full">Đăng nhập</button>
+      <p class="muted">Tài khoản được lưu và xác thực trên hệ thống Supabase dùng chung.</p>
+    </form>
+  </dialog>
+
+  <dialog id="entityDialog" class="modal modal-large"><div class="modal-body"><div class="modal-heading"><h2 id="entityDialogTitle">Chi tiết</h2><button type="button" class="icon-btn" data-close-dialog="entityDialog">×</button></div><div id="entityDialogContent"></div></div></dialog>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 </body>
 </html>
